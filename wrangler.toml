@@ -1,0 +1,9 @@
+# Wrangler configuration for Cloudflare Pages & D1 Database
+name = "math-talent-todo"
+compatibility_date = "2026-06-18"
+pages_build_output_dir = "./"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "math_talent_db"
+database_id = "YOUR_D1_DATABASE_ID" # Users can replace this or configure via Cloudflare Dashboard

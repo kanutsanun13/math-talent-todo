@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math Talent To-Do List & Kanban Board (Kanutsanun)</title>
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="logo-container">
+      <img src="Logo Math Talent by Dr.Ying/logoMath1.png" alt="Math Talent Logo" class="logo-img" onerror="this.src='https://via.placeholder.com/140x140?text=Math+Talent'">
+      <h2 class="logo-title">Math Talent</h2>
+      <p class="logo-subtitle">Project Planner</p>
+    </div>
+
+    <div class="menu-section">
+      <p class="menu-label">มุมมองการทำงาน</p>
+      <div class="menu-item active" id="menu-manager" onclick="switchView('manager')">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>หัวหน้างาน (Manager)</span>
+      </div>
+      <div class="menu-item" id="menu-kanban" onclick="switchView('kanban')">
+        <i class="fa-solid fa-square-poll-horizontal"></i>
+        <span>บอร์ดคุณคณัสนันท์ (เจม)</span>
+      </div>
+    </div>
+
+    <div class="menu-section" id="sidebar-stats-section">
+      <p class="menu-label">สรุปสถานะงาน (เจม)</p>
+      <div class="menu-item" style="pointer-events: none; opacity: 0.85;">
+        <i class="fa-solid fa-list-check" style="color: var(--accent-blue);"></i>
+        <span>ทั้งหมด: <strong id="sidebar-stat-total">0</strong></span>
+      </div>
+      <div class="menu-item" style="pointer-events: none; opacity: 0.85;">
+        <i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i>
+        <span>เสร็จสิ้น: <strong id="sidebar-stat-done">0</strong></span>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer Actions -->
+    <div class="sidebar-footer">
+      <button class="footer-btn" id="theme-toggle-btn" onclick="toggleTheme()">
+        <i class="fa-solid fa-moon" id="theme-icon"></i>
+        <span id="theme-text">โหมดกลางวัน</span>
+      </button>
+      <button class="footer-btn" onclick="downloadSeedSQL()" title="ดาวน์โหลดไฟล์ SQL Seed สำหรับอิมพอร์ตข้อมูลเริ่มต้นเข้า Cloud D1">
+        <i class="fa-solid fa-database"></i>
+        <span>ดาวน์โหลด SQL Seed</span>
+      </button>
+      <button class="footer-btn reset-btn" onclick="resetToDefaults()">
+        <i class="fa-solid fa-rotate-left"></i>
+        <span>คืนค่าเริ่มต้น (CSV)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+    <!-- View Header -->
+    <header class="view-header">
+      <div class="header-title-group">
+        <h1 id="view-title">ภาพรวมแผนงาน (Manager View)</h1>
+        <p id="view-subtitle">ติดตามตารางงานของคุณคณัสนันท์ (เจม) เปรียบเทียบกับแผนงานประจำปี 2026 ของบริษัท</p>
+      </div>
+      <div class="header-actions">
+        <div class="connection-badge local" id="connection-status" title="คลิกเพื่อตรวจสอบสถานะเชื่อมต่อ">
+          <i class="fa-solid fa-cloud-slash"></i>
+          <span>Local Mode (Offline)</span>
+        </div>
+        <button class="primary-btn" onclick="openAddTaskModal()">
+          <i class="fa-solid fa-plus"></i>
+          <span>สร้างงานใหม่</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Filters & Search Controls -->
+    <div class="panel" style="padding: 16px 24px;">
+      <div class="filter-row">
+        <i class="fa-solid fa-filter" style="color: var(--text-muted); margin-right: 4px;"></i>
+        <input type="text" class="search-input" id="search-bar" placeholder="ค้นหาชื่องาน รายละเอียด หรือสาขา..." oninput="applyFilters()">
+        
+        <select class="filter-select" id="filter-category" onchange="applyFilters()">
+          <option value="all">หมวดหมู่ทั้งหมด</option>
+          <!-- Options will be dynamically populated -->
+        </select>
+        
+        <select class="filter-select" id="filter-status" onchange="applyFilters()">
+          <option value="all">สถานะทั้งหมด</option>
+          <option value="Todo">ยังไม่เริ่ม (To Do)</option>
+          <option value="In Progress">กำลังทำ (In Progress)</option>
+          <option value="Review">รอตรวจงาน (Review)</option>
+          <option value="Done">เสร็จสิ้น (Completed)</option>
+        </select>
+        
+        <button class="btn-secondary" onclick="clearFilters()" style="padding: 8px 16px; font-size: 0.85rem;">
+          <i class="fa-solid fa-filter-circle-xmark"></i> ล้างตัวกรอง
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: Manager Dashboard View -->
+    <div id="view-manager-container" class="fade-in" style="display: flex; flex-direction: column; gap: 24px;">
+      
+      <!-- Metrics Cards -->
+      <section class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-icon total"><i class="fa-solid fa-clipboard-list"></i></div>
+          <div class="stat-info">
+            <span class="stat-value" id="metric-total">0</span>
+            <span class="stat-label">งานทั้งหมด</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon progress"><i class="fa-solid fa-spinner"></i></div>
+          <div class="stat-info">
+            <span class="stat-value" id="metric-progress">0</span>
+            <span class="stat-label">กำลังทำ</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon review"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+          <div class="stat-info">
+            <span class="stat-value" id="metric-review">0</span>
+            <span class="stat-label">รอตรวจงาน</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon done"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="stat-info">
+            <span class="stat-value" id="metric-done">0</span>
+            <span class="stat-label">เสร็จสิ้น</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon overdue"><i class="fa-solid fa-circle-exclamation"></i></div>
+          <div class="stat-info">
+            <span class="stat-value" id="metric-overdue">0</span>
+            <span class="stat-label">เกินกำหนดส่ง</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison Timeline / Gantt Chart -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <i class="fa-solid fa-timeline"></i>
+            แผนภูมิไทม์ไลน์เปรียบเทียบ (Gantt Chart 2026-2027)
+          </h2>
+          <span style="font-size: 0.8rem; color: var(--text-secondary);">เลื่อนแนวราบเพื่อดูช่วงเวลาตลอดทั้งปี</span>
+        </div>
+        
+        <div class="gantt-scroll-container">
+          <div class="gantt-chart" id="gantt-chart-container">
+            <!-- Header Label Column -->
+            <div class="gantt-header-label">กิจกรรม / ขั้นตอนงาน</div>
+            <!-- Header Timeline Columns (52 Weeks) -->
+            <div class="gantt-header-timeline" id="gantt-weeks-header-row">
+              <!-- Dynamically populated weeks -->
+            </div>
+            
+            <!-- Rows will be dynamically populated -->
+          </div>
+        </div>
+        
+        <div class="gantt-legend">
+          <div class="legend-item">
+            <div class="legend-color annual"></div>
+            <span>แผนโครงการของบริษัท (Annual Plan 2026)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color kanutsanun"></div>
+            <span>แผนปฏิบัติจริงของ คุณคณัสนันท์ (เจม)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Global Task List Table -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <i class="fa-solid fa-table-list"></i>
+            รายการงานทั้งหมด (Task List Detail)
+          </h2>
+        </div>
+        
+        <div class="task-table-wrapper">
+          <table class="task-table">
+            <thead>
+              <tr>
+                <th style="width: 30%;">ชื่องาน</th>
+                <th style="width: 20%;">หมวดหมู่</th>
+                <th style="width: 20%;">ช่วงเวลาปฏิบัติงาน (Timeline)</th>
+                <th style="width: 15%;">กำหนดส่ง (Deadline)</th>
+                <th style="width: 15%;">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="task-table-body">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- VIEW 2: Kanban Board View -->
+    <div id="view-kanban-container" class="fade-in" style="display: none; flex-direction: column; gap: 16px; flex: 1;">
+      
+      <!-- Kanban Board -->
+      <section class="kanban-board">
+        
+        <!-- Column 1: To Do -->
+        <div class="kanban-column" id="col-todo">
+          <div class="kanban-column-header">
+            <div class="column-title">
+              <span class="column-title-dot todo"></span>
+              <span>ยังไม่เริ่ม (To Do)</span>
+            </div>
+            <span class="column-count" id="count-todo">0</span>
+          </div>
+          <div class="kanban-cards-container" id="cards-todo" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event, 'Todo')">
+            <!-- Cards populated here -->
+          </div>
+        </div>
+
+        <!-- Column 2: In Progress -->
+        <div class="kanban-column" id="col-progress">
+          <div class="kanban-column-header">
+            <div class="column-title">
+              <span class="column-title-dot progress"></span>
+              <span>กำลังทำ (In Progress)</span>
+            </div>
+            <span class="column-count" id="count-progress">0</span>
+          </div>
+          <div class="kanban-cards-container" id="cards-progress" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event, 'In Progress')">
+            <!-- Cards populated here -->
+          </div>
+        </div>
+
+        <!-- Column 3: Under Review -->
+        <div class="kanban-column" id="col-review">
+          <div class="kanban-column-header">
+            <div class="column-title">
+              <span class="column-title-dot review"></span>
+              <span>รอตรวจงาน (Review)</span>
+            </div>
+            <span class="column-count" id="count-review">0</span>
+          </div>
+          <div class="kanban-cards-container" id="cards-review" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event, 'Review')">
+            <!-- Cards populated here -->
+          </div>
+        </div>
+
+        <!-- Column 4: Completed -->
+        <div class="kanban-column" id="col-done">
+          <div class="kanban-column-header">
+            <div class="column-title">
+              <span class="column-title-dot done"></span>
+              <span>เสร็จสิ้น (Completed)</span>
+            </div>
+            <span class="column-count" id="count-done">0</span>
+          </div>
+          <div class="kanban-cards-container" id="cards-done" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event, 'Done')">
+            <!-- Cards populated here -->
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Task Detail / Edit / Create Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">ข้อมูลและรายละเอียดงาน</h2>
+        <button class="close-modal-btn" onclick="closeTaskModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="modal-task-id">
+        
+        <div class="form-group">
+          <label for="task-title">ชื่องาน / กิจกรรม</label>
+          <input type="text" id="task-title" class="form-control" placeholder="ระบุชื่องาน">
+        </div>
+
+        <div class="form-group">
+          <label for="task-category">หมวดหมู่งาน (Category)</label>
+          <input type="text" id="task-category" class="form-control" placeholder="เช่น Strategy 1 นักเรียนเก่ง, ตรวจเยี่ยมสาขา" list="categories-list">
+          <datalist id="categories-list">
+            <option value="Strategy 1 นักเรียนเก่ง">
+            <option value="Strategy 2 ครูเก่ง">
+            <option value="Strategy 4 Franchise Scale">
+            <option value="ตรวจเยี่ยมสาขา">
+            <option value="สาขาต่างประเทศ">
+            <option value="หลักสูตรและคู่มือ">
+            <option value="ออกบูธ">
+            <option value="Workshop">
+          </datalist>
+        </div>
+
+        <!-- Reference block comparing to Annual Plan 2026 (shows only if exists) -->
+        <div class="modal-ref-block" id="modal-ref-section" style="display: none;">
+          <h3><i class="fa-solid fa-code-compare"></i> แผนเปรียบเทียบในระบบ Annual Plan 2026</h3>
+          <p id="modal-ref-timeline">ช่วงเวลาวางแผนบริษัท: -</p>
+          <p id="modal-ref-deadline" style="margin-top: 4px;">กำหนดส่งส่วนกลาง: -</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-start-date">วันที่เริ่มงาน (Timeline Start)</label>
+            <input type="date" id="task-start-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="task-deadline">วันสิ้นสุด / กำหนดส่ง (Deadline)</label>
+            <input type="date" id="task-deadline" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="task-specific-date">วันที่ระบุพิเศษ (เช่น วันจัดบูธ หรือ เยี่ยมสาขาจริง)</label>
+          <input type="text" id="task-specific-date" class="form-control" placeholder="เช่น 27 Jun 2026 หรือระบุ TBD">
+        </div>
+
+        <div class="form-group">
+          <label for="task-status">สถานะงาน (Status)</label>
+          <select id="task-status" class="form-control">
+            <option value="Todo">ยังไม่เริ่ม (To Do)</option>
+            <option value="In Progress">กำลังทำ (In Progress)</option>
+            <option value="Review">รอตรวจงาน (Review)</option>
+            <option value="Done">เสร็จสิ้น (Completed)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="task-description">รายละเอียดงาน</label>
+          <textarea id="task-description" class="form-control" rows="3" placeholder="กรอกรายละเอียดงาน..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="task-notes">บันทึกเพิ่มเติม / หมายเหตุ</label>
+          <input type="text" id="task-notes" class="form-control" placeholder="เช่น การเลื่อนกำหนดส่ง หรือสถานะตรวจงาน">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-danger" id="delete-task-btn" onclick="deleteTask()" style="margin-right: auto; display: none;">
+          <i class="fa-solid fa-trash"></i> ลบงาน
+        </button>
+        <button class="btn-secondary" onclick="closeTaskModal()">ยกเลิก</button>
+        <button class="primary-btn" onclick="saveTask()">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedded raw CSV data -->
+  <script src="initialData.js"></script>
+  <!-- Application Main Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
